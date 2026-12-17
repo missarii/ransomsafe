@@ -624,7 +624,7 @@ ul { list-style: none; }
   overflow: hidden;
   transition: transform 0.2s ease;
   border-radius: 50px;
-  background: #A20000;
+  background: rgba(162, 0, 0, 0.9);
   color: #fff;
   border: 1px solid rgba(255, 255, 255, 0.3);
   padding: 0.75rem 1.25rem;
@@ -632,6 +632,7 @@ ul { list-style: none; }
   font-weight: 800;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem;
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
