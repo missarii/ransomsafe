@@ -623,6 +623,7 @@ ul { list-style: none; }
   position: relative;
   overflow: hidden;
   transition: transform 0.2s ease;
+  border-radius: 4px;
 }
 
 .btn-logout:hover {
