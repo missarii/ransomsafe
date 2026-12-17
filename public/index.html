@@ -38,6 +38,7 @@
         <button class="tab-btn" data-tab="forgot" onclick="switchTab('forgot')">Forgot Password</button>
       </div>
       <div class="auth-forms">
+      <div id="feedbackToast" class="feedback-toast" role="status" aria-live="polite"></div>
       <form id="loginForm" class="auth-form active" data-form="login">
         <div class="form-group-login">
           <label for="loginUsername">Username</label>
@@ -152,12 +153,12 @@
           localStorage.setItem('rs_user', JSON.stringify(data.user));
           window.location.href = '/dashboard';
         } else {
-          alert(data.error || 'Invalid username or password');
+          showFeedback(data.error || 'Invalid username or password', 'error');
           btn.textContent = original;
           btn.disabled = false;
         }
       } catch (err) {
-        alert('Login failed: ' + err.message);
+        showFeedback('Login failed: ' + err.message, 'error');
         btn.textContent = original;
         btn.disabled = false;
       }
@@ -172,7 +173,7 @@
       const email = document.getElementById('signupEmail').value;
       const password = document.getElementById('signupPassword').value;
       const confirm = document.getElementById('signupConfirm').value;
-      if (password !== confirm) { alert('Passwords do not match'); btn.textContent = original; btn.disabled = false; return; }
+      if (password !== confirm) { showFeedback('Passwords do not match', 'error'); btn.textContent = original; btn.disabled = false; return; }
       try {
         const res = await fetch('/api/auth/register', {
           method: 'POST',
@@ -181,15 +182,15 @@
         });
         const data = await res.json();
         if (res.ok && data.success) {
-          alert('Account created successfully! Please sign in.');
+          showFeedback('Account created successfully! Please sign in.', 'success');
           switchTab('login');
         } else {
-          alert(data.error || 'Registration failed');
+          showFeedback(data.error || 'Registration failed', 'error');
           btn.textContent = original;
           btn.disabled = false;
         }
       } catch (err) {
-        alert('Registration failed: ' + err.message);
+        showFeedback('Registration failed: ' + err.message, 'error');
         btn.textContent = original;
         btn.disabled = false;
       }
@@ -209,19 +210,28 @@
         });
         const data = await res.json();
         if (res.ok && data.success) {
-          alert(data.message || 'Password reset link sent to your email.');
+          showFeedback(data.message || 'Password reset link sent to your email.', 'success');
           switchTab('login');
         } else {
-          alert(data.error || 'Failed to send reset link');
+          showFeedback(data.error || 'Failed to send reset link', 'error');
           btn.textContent = original;
           btn.disabled = false;
         }
       } catch (err) {
-        alert('Request failed: ' + err.message);
+        showFeedback('Request failed: ' + err.message, 'error');
         btn.textContent = original;
         btn.disabled = false;
       }
     });
+    function showFeedback(message, type = 'info') {
+      const toast = document.getElementById('feedbackToast');
+      if (!toast) return;
+      toast.textContent = message;
+      toast.className = 'feedback-toast ' + type;
+      toast.classList.add('show');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => toast.classList.remove('show'), 4000);
+    }
     updateTabSlider();
     window.addEventListener('resize', updateTabSlider);
   </script>
