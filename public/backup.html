@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Backup - RansomSafe</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="sidebar-header"><h2>RansomSafe</h2></div>
+      <nav>
+        <a href="/dashboard"><span class="icon">📊</span>Dashboard</a>
+        <a href="/alerts"><span class="icon">🚨</span>Alerts</a>
+        <a href="/backup" class="active"><span class="icon">💾</span>Backup</a>
+        <a href="/settings"><span class="icon">⚙️</span>Security Policies</a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="agent-badge"><span class="dot"></span>Agent Online</div>
+        <p>v1.0.0 &bull; Protected</p>
+        <button class="btn btn-danger btn-sm" style="width:100%;margin-top:1rem;" onclick="logout()">Sign Out</button>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="header">
+        <div class="header-content">
+          <h1>Protected Backups</h1>
+          <p>Recoverable file versions and restore operations</p>
+        </div>
+        <div class="user-badge">admin</div>
+      </header>
+
+      <div class="section">
+        <div class="section-header"><h3>💾 Backup Repository</h3></div>
+        <div class="section-body" id="backupsList">
+          <div class="empty-state"><h3>Loading backups...</h3></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    async function logout() {
+      try { await fetch('/api/auth/logout', { method: 'POST' }); } catch (e) {}
+      localStorage.removeItem('rs_token');
+      localStorage.removeItem('rs_user');
+      window.location.href = '/';
+    }
+    async function loadBackups() {
+      try {
+        const backups = await fetchJSON('/api/backups');
+        const list = document.getElementById('backupsList');
+        list.innerHTML = '';
+        if (backups.length === 0) {
+          list.innerHTML = '<div class="empty-state"><h3>No backups available</h3><p>Backups are created automatically when files are modified.</p></div>';
+        } else {
+          backups.forEach(b => {
+            const el = document.createElement('div');
+            el.className = 'alert-item';
+            el.innerHTML = `
+              <div class="content">
+                <div class="title">${b.fileName} <span class="time">${fmtDate(b.createdAt)}</span></div>
+                <div class="message">Version ${b.version} &bull; ${fileSize(b.size)} &bull; SHA-256: ${b.hash ? b.hash.substring(0,16) + '...' : '—'}</div>
+                <div class="actions">
+                  <span class="badge badge-success">Completed</span>
+                  <button class="btn btn-sm btn-success" onclick="restoreBackup('${b.id}')">Restore</button>
+                </div>
+              </div>
+            `;
+            list.appendChild(el);
+          });
+        }
+      } catch (err) {
+        document.getElementById('backupsList').innerHTML = '<div class="empty-state"><h3>Error loading backups</h3></div>';
+        console.error(err);
+      }
+    }
+    async function restoreBackup(backupId) {
+      if (!confirm('Restore this file from backup? This will overwrite the current file.')) return;
+      try {
+        const res = await fetchJSON(`/api/backups/${backupId}/restore`, { method: 'POST' });
+        if (res.success) { alert(res.message); loadBackups(); if (typeof refreshData === 'function') refreshData(); }
+        else { alert('Restore failed: ' + (res.error || 'unknown error')); }
+      } catch (err) { alert('Error: ' + err.message); }
+    }
+    if (document.getElementById('backupsList')) { loadBackups(); setInterval(loadBackups, 10000); }
+  </script>
+</body>
+</html>

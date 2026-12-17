@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - RansomSafe</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="sidebar-header"><h2>RansomSafe</h2></div>
+      <nav>
+        <a href="/dashboard" class="active"><span class="icon">📊</span>Dashboard</a>
+        <a href="/alerts"><span class="icon">🚨</span>Alerts</a>
+        <a href="/backup"><span class="icon">💾</span>Backup</a>
+        <a href="/settings"><span class="icon">⚙️</span>Security Policies</a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="agent-badge"><span class="dot"></span>Agent Online</div>
+        <p>v1.0.0 &bull; Protected</p>
+        <button class="btn btn-danger btn-sm" style="width:100%;margin-top:1rem;" onclick="logout()">Sign Out</button>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="header">
+        <div class="header-content">
+          <h1>Dashboard</h1>
+          <p>Overview of file protection status</p>
+        </div>
+        <div class="header-actions">
+          <div class="health-pill" id="systemHealth"><span class="dot"></span>System Healthy</div>
+          <div class="agent-status" id="agentStatus">● Agent Online</div>
+          <div class="user-badge" id="userBadge">admin</div>
+        </div>
+      </header>
+
+      <div class="demo-banner" id="demoBanner" style="display:none;">
+        <strong>Demo Mode:</strong> Use the simulation buttons below to test ransomware detection and recovery.
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card"><div class="card-body"><div class="info"><h3 id="statTotalFiles">0</h3><p>Monitored Files</p></div><div class="icon primary">📁</div></div></div>
+        <div class="stat-card"><div class="card-body"><div class="info"><h3 id="statSafeFiles">0</h3><p>Safe Files</p></div><div class="icon success">✅</div></div></div>
+        <div class="stat-card"><div class="card-body"><div class="info"><h3 id="statModifiedFiles">0</h3><p>Modified Files</p></div><div class="icon danger">⚠️</div></div></div>
+        <div class="stat-card"><div class="card-body"><div class="info"><h3 id="statActiveAlerts">0</h3><p>Active Alerts</p></div><div class="icon warning">🚨</div></div></div>
+      </div>
+
+      <div class="section">
+        <div class="section-header"><h3>📁 Monitored Files</h3></div>
+        <div class="section-body">
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>File</th><th>Type</th><th>Size</th><th>SHA-256 Hash</th><th>Status</th><th>Last Scan</th></tr></thead>
+              <tbody id="filesTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header"><h3>🚨 Recent Alerts</h3></div>
+        <div class="section-body">
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>Time</th><th>Alert</th><th>Severity</th><th>Status</th></tr></thead>
+              <tbody id="alertsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="section grid-2">
+        <div class="section-body" style="padding:0;">
+          <div class="section-header" style="padding:1rem 2rem;"><h3>🧪 Simulation Tools</h3></div>
+          <div style="padding:2rem;">
+            <p style="font-size:0.9rem;color:var(--text-muted);margin-bottom:1.5rem;">Test detection &amp; recovery:</p>
+            <button class="btn btn-outline btn-sm mb-2" style="width:100%;justify-content:center;" onclick="simulateModify('f1')">Modify document.pdf</button>
+            <button class="btn btn-outline btn-sm mb-2" style="width:100%;justify-content:center;" onclick="simulateBulk()">Simulate Bulk Modification</button>
+            <button class="btn btn-primary btn-sm mb-2" style="width:100%;justify-content:center;" onclick="refreshData()">Refresh Data</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    async function logout() {
+      try { await fetch('/api/auth/logout', { method: 'POST' }); } catch (e) {}
+      localStorage.removeItem('rs_token');
+      localStorage.removeItem('rs_user');
+      window.location.href = '/';
+    }
+    async function simulateModify(fileId) {
+      try {
+        const res = await fetch('/api/simulate/modify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fileId }) });
+        const data = await res.json();
+        if (data.success) { alert('File modification simulated! Check Alerts page.'); loadDashboard(); }
+        else { alert('Simulation failed: ' + (data.error || 'unknown error')); }
+      } catch (err) { alert('Error: ' + err.message); }
+    }
+    async function simulateBulk() {
+      try {
+        const res = await fetch('/api/simulate/bulk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ count: 12 }) });
+        const data = await res.json();
+        if (data.success) { alert('Bulk simulation triggered! ' + data.triggered + ' modifications detected. Check Alerts page.'); loadDashboard(); }
+        else { alert('Bulk simulation failed.'); }
+      } catch (err) { alert('Error: ' + err.message); }
+    }
+    if (document.getElementById('statTotalFiles')) { loadDashboard(); setInterval(loadDashboard, 10000); }
+  </script>
+</body>
+</html>

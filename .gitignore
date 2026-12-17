@@ -1,0 +1,13 @@
+node_modules
+.DS_Store
+
+# Data files (keep directory structure but ignore JSON files)
+data/*.json
+
+# Backup files (keep directory structure but ignore backup files)
+backups/*
+!backups/.gitkeep
+
+# Logs
+logs/*
+!logs/.gitkeep

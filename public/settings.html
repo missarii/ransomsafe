@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Security Policies - RansomSafe</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="sidebar-header"><h2>RansomSafe</h2></div>
+      <nav>
+        <a href="/dashboard"><span class="icon">📊</span>Dashboard</a>
+        <a href="/alerts"><span class="icon">🚨</span>Alerts</a>
+        <a href="/backup"><span class="icon">💾</span>Backup</a>
+        <a href="/settings" class="active"><span class="icon">⚙️</span>Security Policies</a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="agent-badge"><span class="dot"></span>Agent Online</div>
+        <p>v1.0.0 &bull; Protected</p>
+        <button class="btn btn-danger btn-sm" style="width:100%;margin-top:1rem;" onclick="logout()">Sign Out</button>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="header">
+        <div class="header-content">
+          <h1>Security Policies</h1>
+          <p>Configure ransomware detection and recovery rules</p>
+        </div>
+        <div class="header-actions">
+          <div class="user-badge" id="userBadge">admin</div>
+        </div>
+      </header>
+
+      <div class="section">
+        <div class="section-header"><h3>⚙️ Detection Settings</h3></div>
+        <div class="section-body">
+          <form id="policyForm">
+            <label class="toggle">
+              <input type="checkbox" id="realTimeMonitoring">
+              <span class="toggle-slider"></span>
+              <div>
+                <span class="toggle-label">Real-time monitoring</span>
+                <div class="toggle-desc">Watch protected files for changes.</div>
+              </div>
+            </label>
+
+            <label class="toggle">
+              <input type="checkbox" id="behaviourDetection">
+              <span class="toggle-slider"></span>
+              <div>
+                <span class="toggle-label">Behaviour detection</span>
+                <div class="toggle-desc">Detect suspicious bulk file changes.</div>
+              </div>
+            </label>
+
+            <label class="toggle">
+              <input type="checkbox" id="autoBackup">
+              <span class="toggle-slider"></span>
+              <div>
+                <span class="toggle-label">Automatic backup</span>
+                <div class="toggle-desc">Create a backup before a file change.</div>
+              </div>
+            </label>
+
+            <label class="toggle">
+              <input type="checkbox" id="autoRecovery">
+              <span class="toggle-slider"></span>
+              <div>
+                <span class="toggle-label">Automatic recovery</span>
+                <div class="toggle-desc">Restore files after a bulk attack.</div>
+              </div>
+            </label>
+
+            <div class="form-group">
+              <label for="bulkModificationThreshold">Bulk modification threshold</label>
+              <input type="number" id="bulkModificationThreshold" min="1" required>
+              <div class="form-hint">Number of rapid changes that triggers a critical alert.</div>
+            </div>
+
+            <div class="form-group">
+              <label for="alertEmail">Alert email</label>
+              <input type="email" id="alertEmail" required>
+            </div>
+
+            <div class="form-group">
+              <label for="protectedExtensions">Protected extensions</label>
+              <textarea id="protectedExtensions" rows="3" style="width:100%;padding:0.875rem 1rem;border:1px solid var(--glass-border);border-radius:var(--radius-sm);font-size:0.9rem;background:rgba(255,255,255,0.07);color:var(--text);resize:vertical;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);"></textarea>
+              <div class="form-hint">Comma-separated list, for example .pdf, .docx, .xlsx</div>
+            </div>
+
+            <div id="policyMessage" class="form-hint" style="margin-bottom:1rem;"></div>
+            <button type="submit" class="btn btn-primary">Save Policies</button>
+          </form>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    async function logout() {
+      try { await fetch('/api/auth/logout', { method: 'POST' }); } catch (e) {}
+      localStorage.removeItem('rs_token');
+      localStorage.removeItem('rs_user');
+      window.location.href = '/';
+    }
+
+    async function loadPolicies() {
+      try {
+        const p = await fetchJSON('/api/policies');
+        document.getElementById('realTimeMonitoring').checked = !!p.realTimeMonitoring;
+        document.getElementById('behaviourDetection').checked = !!p.behaviourDetection;
+        document.getElementById('autoBackup').checked = !!p.autoBackup;
+        document.getElementById('autoRecovery').checked = !!p.autoRecovery;
+        document.getElementById('bulkModificationThreshold').value = p.bulkModificationThreshold;
+        document.getElementById('alertEmail').value = p.alertEmail;
+        document.getElementById('protectedExtensions').value = (p.protectedExtensions || []).join(', ');
+      } catch (err) {
+        document.getElementById('policyMessage').textContent = 'Could not load policies.';
+        document.getElementById('policyMessage').style.color = 'var(--danger)';
+      }
+    }
+
+    document.getElementById('policyForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = e.target.querySelector('button');
+      const original = btn.textContent;
+      btn.textContent = 'Saving...';
+      btn.disabled = true;
+      const extensions = document.getElementById('protectedExtensions').value
+        .split(',')
+        .map(item => item.trim())
+        .filter(Boolean);
+      const updates = {
+        realTimeMonitoring: document.getElementById('realTimeMonitoring').checked,
+        behaviourDetection: document.getElementById('behaviourDetection').checked,
+        autoBackup: document.getElementById('autoBackup').checked,
+        autoRecovery: document.getElementById('autoRecovery').checked,
+        bulkModificationThreshold: Number(document.getElementById('bulkModificationThreshold').value),
+        alertEmail: document.getElementById('alertEmail').value,
+        protectedExtensions: extensions
+      };
+      try {
+        const res = await fetchJSON('/api/policies', {
+          method: 'PUT',
+          body: JSON.stringify(updates)
+        });
+        const msg = document.getElementById('policyMessage');
+        msg.textContent = 'Policies saved successfully.';
+        msg.style.color = 'var(--success)';
+      } catch (err) {
+        const msg = document.getElementById('policyMessage');
+        msg.textContent = 'Could not save policies.';
+        msg.style.color = 'var(--danger)';
+      } finally {
+        btn.textContent = original;
+        btn.disabled = false;
+      }
+    });
+
+    (function setUser() {
+      try {
+        const user = JSON.parse(localStorage.getItem('rs_user') || 'null');
+        if (user && user.username) {
+          document.getElementById('userBadge').textContent = user.username;
+        }
+      } catch (e) {}
+    })();
+
+    loadPolicies();
+  </script>
+</body>
+</html>
